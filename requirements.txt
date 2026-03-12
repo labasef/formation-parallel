@@ -1,0 +1,6 @@
+dask>=2025.7.0
+dask[dataframe]
+pandas>=2.3.0
+numpy>=2.3.0
+requests>=2.32.0
+pyarrow>=21.0.0
