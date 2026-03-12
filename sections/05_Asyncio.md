@@ -8,6 +8,20 @@ This means the tasks have to cooperate by explicitly announcing when they are go
 
 `asyncio` runs on a single thread in an **event loop**.
 
+### Quick Comparison: Asyncio vs Threading vs Multiprocessing
+
+Before diving deeper, here's a quick contrast of how asyncio compares to the other main approaches:
+
+| **Aspect** | **Asyncio** | **Threading** | **Multiprocessing** |
+|---|---|---|---|
+| **Threads/Processes** | 1 thread | Multiple threads | Multiple processes |
+| **Execution Model** | Cooperative (coroutines yield) | Preemptive (OS switches) | Preemptive (OS switches) |
+| **True Parallelism** | No (single-threaded) | No (GIL) | Yes |
+| **Concurrency** | Yes (many I/O ops) | Yes | Yes |
+| **Context Switch Overhead** | Very low | Low | High |
+
+**Key Insight:** Asyncio achieves high concurrency with minimal overhead because everything runs in a single thread with cooperative task switching. No OS context switching means less CPU wasted on switching between tasks.
+
 ### The Event Loop
 
 The event loop is the heart of every `asyncio` application. It is a **queue-based scheduler** that manages multiple queues and actively decides which task runs next. Here's how it works:
