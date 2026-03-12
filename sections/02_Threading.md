@@ -1,6 +1,6 @@
 # Threading
 
-The `threading` module in Python allows you to create and manage threads. As we learned, due to the GIL, threads are best suited for **I/O-bound** tasks.
+The [`threading`](https://docs.python.org/3/library/threading.html) module in Python allows you to create and manage threads. As we learned, due to the GIL, threads are best suited for **I/O-bound** tasks.
 
 A thread is like a smaller, lightweight sub-process. Multiple threads can exist within a single process and share the same memory space.
 

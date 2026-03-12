@@ -1,6 +1,6 @@
 # Multiprocessing
 
-To truly leverage multiple CPU cores and achieve parallelism for **CPU-bound** tasks, Python provides the `multiprocessing` module.
+To truly leverage multiple CPU cores and achieve parallelism for **CPU-bound** tasks, Python provides the [`multiprocessing`](https://docs.python.org/3/library/multiprocessing.html) module.
 
 This module works by creating new processes. Each process has its own Python interpreter and its own memory space, which means it also has its own GIL. Because they don't share a GIL, processes can run on different CPU cores simultaneously.
 

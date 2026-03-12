@@ -16,7 +16,7 @@ For many applications, especially in data science and scientific computing, it's
 
 ### Example: Dask
 
-Dask is a prime example of a library that provides high-level parallelism. It can scale Python code from multi-core laptops to large clusters.
+[Dask](https://docs.dask.org/en/stable/) is a prime example of a library that provides high-level parallelism. It can scale Python code from multi-core laptops to large clusters.
 
 Imagine you want to process a large collection of items.
 

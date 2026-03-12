@@ -1,6 +1,6 @@
 # Async I/O: `async` and `await`
 
-Async I/O (or `asyncio`) is a different approach to concurrency. The `asyncio` module was introduced in **Python 3.4** (PEP 3156), and the `async`/`await` syntax that makes it ergonomic was added in **Python 3.5** (PEP 492).
+Async I/O (or `asyncio`) is a different approach to concurrency. The [`asyncio`](https://docs.python.org/3/library/asyncio.html) module was introduced in **Python 3.4** (PEP 3156), and the `async`/`await` syntax that makes it ergonomic was added in **Python 3.5** (PEP 492).
 
 Unlike threading, which uses pre-emptive multitasking (the OS decides when to switch tasks), `asyncio` uses **cooperative multitasking**.
 

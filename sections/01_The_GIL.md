@@ -1,6 +1,6 @@
 # The Global Interpreter Lock (GIL)
 
-The biggest reason for the distinction between concurrency and parallelism in Python is the **Global Interpreter Lock**, or GIL.
+The biggest reason for the distinction between concurrency and parallelism in Python is the **Global Interpreter Lock**, or [GIL](https://wiki.python.org/moin/GlobalInterpreterLock).
 
 In CPython (the standard version of Python), the GIL is a mutex (a type of lock) that allows only **one thread to execute Python bytecode at a time**. This means that even on a multi-core processor, only one thread can be running in the interpreter at any given moment.
 
@@ -25,6 +25,30 @@ It makes memory management much simpler in CPython. It prevents race conditions 
 2.  **Multiprocessing is for True Parallelism:** To get around the GIL and use multiple CPU cores, Python offers multiprocessing. Each process has its own interpreter and memory space — its own separate restaurant branch — so they can execute code in true parallel, with no shared kitchen to contend over.
 
 The GIL is one of the most debated topics in Python, but once you understand its implications, you can easily choose the right tool for your task.
+
+### The Future of the GIL: PEP 703
+
+The GIL may not be a permanent fixture of Python. [PEP 703 – Making the Global Interpreter Lock Optional in CPython](https://peps.python.org/pep-0703/), authored by Sam Gross, proposes a path to make the GIL entirely optional, allowing CPython to run truly multi-threaded programs in parallel.
+
+#### Key milestones:
+
+- **Python 3.12** *(October 2023)*: PEP 703 was officially accepted. Work began on integrating the free-threaded build into CPython.
+- **Python 3.13** *(October 2024)*: The first experimental **free-threaded build** of CPython was shipped as an opt-in. You can install it and build Python without the GIL by using a special build flag (`--disable-gil`).
+- **Python 3.14** *(October 2025)*: The free-threaded build became more stable with improved performance. More ecosystem libraries added thread-safety support. The build is still opt-in but gaining traction.
+- **Future versions**: The plan is to continue stabilizing the free-threaded build, expanding ecosystem support, and eventually making it the default in a future major version (likely 3.15 or later).
+
+#### What does this mean?
+
+If successful, removing the GIL would mean that Python threads could finally achieve **true parallelism** on multi-core systems for CPU-bound tasks — without needing multiprocessing. This would be a fundamental shift in Python's concurrency model.
+
+#### Caveats:
+
+- The free-threaded build is still **experimental** and not the default.
+- It may have **performance implications** for single-threaded code (the GIL also acts as an optimization mechanism).
+- **Third-party libraries** written in C extensions need to be updated to be thread-safe without the GIL.
+- Adoption across the ecosystem will take time.
+
+> 💡 For now, everything covered in this course remains fully relevant. But it's worth keeping an eye on PEP 703 — it could fundamentally change how we write parallel Python code in the near future.
 
 ---
 [**Previous: Introduction**](./00_Introduction.md) | [**Next: Threading**](./02_Threading.md) | [**Back to Main Menu**](../README.md)

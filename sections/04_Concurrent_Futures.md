@@ -1,6 +1,7 @@
 # Concurrent Futures: High-Level Executors
 
-The `threading` and `multiprocessing` modules are powerful, but managing many threads or processes can be cumbersome. The `concurrent.futures` module, available since Python 3.2, provides a much higher-level, modern interface for this.
+The `threading` and `multiprocessing` modules are powerful, but managing many threads or processes can be cumbersome. 
+The [`concurrent.futures`](https://docs.python.org/3/library/concurrent.futures.html) module, available since Python 3.2, provides a much higher-level, modern interface for this.
 
 It introduces the concept of an **Executor**, which manages a pool of workers (either threads or processes) and runs tasks you submit to it. You don't have to create or manage the workers yourself.
 
