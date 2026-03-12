@@ -101,6 +101,20 @@ graph TD
 
 > 💡 A process **always** has at least one thread (the main thread). A thread can run one or many tasks depending on the execution model.
 
+### Single-Core vs. Multi-Core
+
+The hardware itself also plays a crucial role in concurrency and parallelism:
+
+- **Single-Core**: A CPU with only one core can only execute one instruction at a time. It **cannot achieve true parallelism**. However, it can still achieve **concurrency** through rapid task switching (context switching). The OS scheduler rapidly alternates between tasks, creating the illusion of parallelism, but only one task actually executes at any moment.
+
+- **Multi-Core**: A CPU with multiple cores can execute multiple instructions *simultaneously*, one per core. This enables **true parallelism** — different tasks can run on different cores at the exact same time. Multi-core systems also benefit from concurrency, where the OS can distribute many threads across available cores.
+
+**Key Insight**: True parallelism requires both:
+1. **Multiple cores** (at the hardware level)
+2. **Multiple threads or processes** (at the software level)
+
+Without multiple cores, you can only get concurrency, not parallelism. Without multiple threads/processes, you can't take advantage of multiple cores.
+
 ### Sequential vs. Concurrency vs. Parallelism
 
 - **Sequential**: Single tasks are run one after another, strictly in order. Each task must complete before the next one starts. Only one task is executing at any moment in time.
@@ -116,20 +130,6 @@ graph TD
 - **Multi-threaded**: Code runs on multiple threads, potentially on different CPU cores. This enables true parallelism (for CPU-bound work) or better concurrency (for I/O-bound work).
   
   ⚠️ **Python Disclaimer**: Due to Python's Global Interpreter Lock (GIL), multiple threads in Python **cannot achieve true parallelism for CPU-bound tasks**, even though they run on multiple threads. The GIL ensures only one thread can execute Python bytecode at a time. For true parallelism in Python, you need **multiprocessing** (separate processes) instead. Threading in Python is still valuable for I/O-bound tasks, where the GIL is released during I/O waits.
-
-### Single-Core vs. Multi-Core
-
-The hardware itself also plays a crucial role in concurrency and parallelism:
-
-- **Single-Core**: A CPU with only one core can only execute one instruction at a time. It **cannot achieve true parallelism**. However, it can still achieve **concurrency** through rapid task switching (context switching). The OS scheduler rapidly alternates between tasks, creating the illusion of parallelism, but only one task actually executes at any moment.
-
-- **Multi-Core**: A CPU with multiple cores can execute multiple instructions *simultaneously*, one per core. This enables **true parallelism** — different tasks can run on different cores at the exact same time. Multi-core systems also benefit from concurrency, where the OS can distribute many threads across available cores.
-
-**Key Insight**: True parallelism requires both:
-1. **Multiple cores** (at the hardware level)
-2. **Multiple threads or processes** (at the software level)
-
-Without multiple cores, you can only get concurrency, not parallelism. Without multiple threads/processes, you can't take advantage of multiple cores.
 
 ### Single-Process vs. Multi-Process
 
