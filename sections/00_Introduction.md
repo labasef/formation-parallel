@@ -1,8 +1,105 @@
 # Introduction: Concurrency vs. Parallelism
 
-Before we dive into the code, let's understand the fundamental concepts that define how we run code. These terms are often confused, but they have precise meanings:
+Let's understand the fundamental concepts that define how we run code. These terms are often confused, but they have precise meanings:
 
 ## Core Concepts
+
+### Building Blocks: Core, Process, Thread, Task
+
+Before understanding concurrency and parallelism, it's important to understand the four fundamental building blocks involved:
+
+#### Core
+A **core** is a physical processing unit inside your CPU. It is the hardware that actually executes instructions.
+
+- A modern CPU typically has multiple cores (2, 4, 8, 16, or more).
+- Each core can execute one instruction at a time.
+- More cores = more tasks can run **truly simultaneously**.
+- You can check how many cores your machine has with:
+  ```python
+  import os
+  print(os.cpu_count())  # Returns the number of logical CPU cores
+  ```
+
+#### Process
+A **process** is an instance of a running program. When you run a Python script, the OS creates a process for it.
+
+- Each process has its own **isolated memory space** — processes cannot directly access each other's memory.
+- Each process has its own **Python interpreter** (and therefore its own GIL).
+- Processes are **heavyweight** — creating one takes time and memory.
+- Communication between processes requires explicit mechanisms (queues, pipes, shared memory).
+- Example: Opening two separate terminal windows and running two Python scripts = two separate processes.
+
+#### Thread
+A **thread** is the smallest unit of execution *within* a process. A process can contain multiple threads.
+
+- All threads within a process **share the same memory space** — they can read and write the same variables.
+- Threads are **lightweight** — faster to create and switch between than processes.
+- Shared memory makes communication easy, but introduces risks like **race conditions** (two threads modifying the same data simultaneously).
+- In Python, all threads of a process share the same GIL.
+
+#### Task
+A **task** is a unit of work to be executed. It is a more abstract concept than a thread or process — it describes *what* needs to be done, not *how* it is executed.
+
+- A task can be run on a thread, a process, or a coroutine depending on the execution model.
+- In Python's `concurrent.futures`, a task is a callable submitted to an `Executor`.
+- In Python's `asyncio`, a **Task** is a coroutine wrapped and scheduled by the event loop.
+- Tasks are the highest-level abstraction: you define the work, and the scheduler decides how and when to run it.
+
+**Relationship summary:**
+
+```mermaid
+graph TD
+    CPU["🖥️ CPU"]
+    C1["⚙️ Core 1"]
+    C2["⚙️ Core 2"]
+
+    OS["🖥️ Operating System"]
+    PA["📦 Process A\ne.g. your Python script"]
+    PB["📦 Process B\ne.g. another Python script"]
+
+    T1["🧵 Thread 1\nmain thread"]
+    T2["🧵 Thread 2"]
+    T3["🧵 Thread 3"]
+    TB1["🧵 Thread 1\nmain thread"]
+
+    TK1["✅ Task 1"]
+    TK2["✅ Task 2"]
+    TK3["✅ Task 3\ne.g. asyncio coroutines"]
+    TK4["✅ Task 4"]
+
+    CPU --> C1
+    CPU --> C2
+
+    OS --> PA
+    OS --> PB
+
+    PA --> T1
+    PA --> T2
+    PA --> T3
+    PB --> TB1
+
+    T1 --> TK1
+    T1 --> TK2
+    T1 --> TK3
+    T2 --> TK4
+
+    style CPU fill:#f0f0f0
+    style C1 fill:#fff3e0
+    style C2 fill:#fff3e0
+    style OS fill:#f0f0f0
+    style PA fill:#e1f5ff
+    style PB fill:#e1f5ff
+    style T1 fill:#e8f5e9
+    style T2 fill:#e8f5e9
+    style T3 fill:#e8f5e9
+    style TB1 fill:#e8f5e9
+    style TK1 fill:#f3e5f5
+    style TK2 fill:#f3e5f5
+    style TK3 fill:#f3e5f5
+    style TK4 fill:#f3e5f5
+```
+
+> 💡 A process **always** has at least one thread (the main thread). A thread can run one or many tasks depending on the execution model.
 
 ### Sequential vs. Concurrency vs. Parallelism
 
