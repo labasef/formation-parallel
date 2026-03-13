@@ -2,22 +2,32 @@
 
 Let's understand the fundamental concepts that define how we run code. These terms are often confused, but they have precise meanings:
 
-> 🗝️ **Key concepts in this section**: Sequential, Concurrency, Parallelism, Distributed, Synchronous, Asynchronous, Single-thread, Multi-thread, Single-core, Multi-core.
+> **Key concepts in this section**: Sequential, Concurrency, Parallelism, Distributed, Synchronous, Asynchronous, Single-thread, Multi-thread, Single-core, Multi-core, **Cluster**.
 
 ## Core Concepts
 
-### Building Blocks: Machine, Core, Process, Thread, Task
+### Building Blocks: Cluster, Machine, Core, Process, Thread, Task
 
-Before understanding concurrency and parallelism, it's important to understand the five fundamental building blocks involved. They split cleanly into two layers:
+Before understanding concurrency and parallelism, it's important to understand the six fundamental building blocks involved. They split cleanly into two layers:
 
 | Layer | Building Blocks | Who manages it? |
 |---|---|---|
-| **Hardware** | Machine, Core | Physical silicon — the CPU manufacturer & your computer |
+| **Hardware** | Cluster, Machine, Core | Physical silicon — the CPU manufacturer, your data centre & your computer |
 | **Software** | Process, Thread, Task | The Operating System and your program |
 
 ---
 
 #### Hardware
+
+#### Cluster
+A **cluster** is a group of machines (nodes) connected over a network and working together as a single system. It is the top-level hardware unit in distributed computing.
+
+- A cluster can contain from a handful to thousands of machines.
+- The machines in a cluster coordinate work through a **scheduler** or **orchestrator** (e.g. Kubernetes, YARN, Dask scheduler, Ray head node).
+- From the outside, a cluster often looks like one big computer — you submit a job, the cluster figures out how to split and run it across its nodes.
+- Clusters are the foundation of cloud computing (AWS, GCP, Azure) and big-data platforms (Spark, Dask distributed).
+
+> 💡 **Hierarchy**: Cluster → Machines → CPUs → Cores. Each level adds more computing power, but also more communication overhead.
 
 #### Machine
 A **machine** (or **node**) is a physical or virtual computer — it is the top-level unit of hardware. Everything else (cores, processes, threads, tasks) lives inside a machine.
@@ -74,7 +84,10 @@ A **task** is a unit of work to be executed. It is a more abstract concept than 
 
 ```mermaid
 graph TD
-    M["🖥️ Machine\ne.g. your laptop or a cloud node"]
+    CL["🏢 Cluster\ne.g. a cloud cluster or HPC farm"]
+
+    M["🖥️ Machine A\ne.g. your laptop or a cloud node"]
+    MB["🖥️ Machine B\nanother node in the cluster"]
 
     CPU["🔲 CPU"]
     C1["⚙️ Core 1"]
@@ -93,6 +106,9 @@ graph TD
     TK2["✅ Task 2"]
     TK3["✅ Task 3\ne.g. asyncio coroutines"]
     TK4["✅ Task 4"]
+
+    CL --> M
+    CL --> MB
 
     M --> CPU
     M --> OS
@@ -113,7 +129,9 @@ graph TD
     T1 --> TK3
     T2 --> TK4
 
+    style CL fill:#ffd6d6
     style M fill:#fce4ec
+    style MB fill:#fce4ec
     style CPU fill:#f0f0f0
     style C1 fill:#fff3e0
     style C2 fill:#fff3e0
@@ -130,9 +148,9 @@ graph TD
     style TK4 fill:#f3e5f5
 ```
 
-> 💡 A process **always** has at least one thread (the main thread). A thread can run one or many tasks depending on the execution model.
+> A process **always** has at least one thread (the main thread). A thread can run one or many tasks depending on the execution model.
 
-### Single-Core vs. Multi-Core
+#### Single-Core vs. Multi-Core
 
 The hardware itself also plays a crucial role in concurrency and parallelism:
 
@@ -146,17 +164,125 @@ The hardware itself also plays a crucial role in concurrency and parallelism:
 
 Without multiple cores, you can only get concurrency, not parallelism. Without multiple threads/processes, you can't take advantage of multiple cores.
 
+---
+
+### Computation models
 ### Sequential vs. Concurrency vs. Parallelism vs. Distributed
 
-- **Sequential**: Single tasks are run one after another, strictly in order. Each task must complete before the next one starts. Only one task is executing at any moment in time.
-  
-- **Concurrency**: Multiple tasks overlap in time and make progress together. However, they don't necessarily run *simultaneously* — they're interleaved, with the scheduler switching between them. Many tasks can be *alive* at once, but only one is executing at any given moment.
+These four models describe **how tasks are scheduled and executed** across the available hardware. They are ordered by increasing complexity and power.
 
-- **Parallelism**: Multiple tasks run *truly simultaneously* on different CPU cores or processors. This requires multiple threads or processes. This is the opposite of sequential execution.
+| Model | Tasks alive | Tasks executing | Hardware needed |
+|---|---|---|---|
+| Sequential | 1 | 1 | 1 core, 1 machine |
+| Concurrency | Many | 1 at a time | 1+ core, 1 machine |
+| Parallelism | Many | Many simultaneously | Multiple cores, 1 machine |
+| Distributed | Many | Many simultaneously | Multiple machines |
 
-- **Distributed**: Tasks are spread across **multiple machines** (nodes) connected over a network. Each machine runs its own process(es) and contributes its CPU, memory, and storage. Distributed computing is an extension of parallelism — but where parallelism is limited to the cores in one machine, distributed computing scales horizontally across an entire cluster.
+---
 
-  > ⚠️ Python libraries like **Dask**, **Ray**, and **Celery** can operate in distributed mode. Communication overhead (serialisation, network latency) is the main cost.
+#### Sequential
+
+In the **sequential** model, tasks are executed one after another in a strict, linear order. A task must fully complete before the next one starts.
+
+- Only one task is ever executing at any moment.
+- Simple to reason about: no race conditions, no synchronisation needed.
+- **Synchronous by nature** — every call blocks until it returns.
+- Python code is sequential by default.
+
+```python
+import time
+
+def fetch_data(source):
+    time.sleep(2)          # Blocks: nothing else can run during this wait
+    return f"data from {source}"
+
+result1 = fetch_data("API A")   # Must finish before...
+result2 = fetch_data("API B")   # ...this starts
+# Total time: ~4 seconds
+```
+
+> 🍽️ *The chef cooks the soup completely, then starts the steak.*
+
+---
+
+#### Concurrency
+
+In the **concurrent** model, multiple tasks are alive and making progress at the same time — but they are **interleaved**, not truly simultaneous. The scheduler (OS or event loop) switches between tasks, typically when one task is waiting (e.g. for I/O).
+
+- Many tasks can be in-flight at once, but only one runs at any given instant.
+- Does **not** require multiple cores — a single core can run concurrent tasks.
+- Unlocked by **asynchronous** programming: a task voluntarily yields control while waiting, letting another task run.
+- Best for **I/O-bound work**: network requests, file reads, database queries.
+
+```python
+import asyncio
+
+async def fetch_data(source):
+    await asyncio.sleep(2)        # Suspends this coroutine, frees the thread
+    return f"data from {source}"
+
+async def main():
+    results = await asyncio.gather(
+        fetch_data("API A"),
+        fetch_data("API B"),
+    )
+    # Total time: ~2 seconds (both waits overlap)
+```
+
+> 🍽️ *The chef starts the soup, and while it simmers, prepares the steak — switching intelligently between the two.*
+
+⚠️ **Python**: achievable with `asyncio` (single thread, cooperative) or `threading` (multiple threads, preemptive).
+
+---
+
+#### Parallelism
+
+In the **parallel** model, multiple tasks run **truly simultaneously** on different CPU cores. Unlike concurrency, there is no interleaving — multiple tasks are literally executing at the same instant.
+
+- Requires **multiple cores** (hardware) and **multiple threads or processes** (software).
+- Not limited by waiting — useful even when tasks are always busy.
+- Best for **CPU-bound work**: number crunching, image processing, machine learning training.
+
+```python
+from multiprocessing import Pool
+
+def heavy_computation(n):
+    return sum(i * i for i in range(n))
+
+with Pool(processes=4) as pool:           # 4 processes, each on its own core
+    results = pool.map(heavy_computation, [10_000_000] * 4)
+# All 4 run simultaneously — ~4× faster than sequential
+```
+
+> 🍽️ *The restaurant hires a second chef. Both cook simultaneously on different dishes.*
+
+⚠️ **Python**: threads **cannot** achieve true parallelism due to the GIL. Use `multiprocessing` or `concurrent.futures.ProcessPoolExecutor` instead.
+
+---
+
+#### Distributed
+
+In the **distributed** model, tasks are spread across **multiple machines** connected over a network. Each machine runs its own processes and contributes its own CPU, memory, and storage. Distributed computing is an extension of parallelism — but where parallelism is bounded by the cores in one machine, distributed computing scales horizontally across an entire cluster.
+
+- Each machine has its own memory — data must be explicitly sent over the network.
+- Requires a **scheduler/orchestrator** to coordinate work (e.g. Dask scheduler, Ray head node, Kubernetes).
+- Introduces the highest overhead: network latency, serialisation, fault tolerance.
+- Necessary when the data or computation **cannot fit on a single machine**.
+
+```python
+import dask.dataframe as dd
+
+# Dask transparently distributes the work across a cluster
+df = dd.read_parquet("s3://my-bucket/huge-dataset/")   # Too large for one machine
+result = df.groupby("category")["value"].mean().compute()
+```
+
+> 🍽️ *The restaurant opens a second branch across town. Two separate kitchens work simultaneously, each with their own chef and ingredients.*
+
+⚠️ **Python libraries**: `Dask`, `Ray`, `Celery`, `PySpark`. The main cost is **communication overhead** — serialisation + network latency.
+
+---
+
 
 ### Synchronous vs. Asynchronous
 
@@ -191,7 +317,7 @@ These two terms describe **how a program handles waiting** — they are orthogon
 | **Python mechanisms** | Regular function calls, `time.sleep` | `asyncio`, `await`, coroutines |
 | **Analogy** | Chef waits by the stove doing nothing | Chef starts the soup and goes to chop vegetables |
 
-> 💡 **Synchronous ≠ Sequential** and **Asynchronous ≠ Parallel**. You can run async code on a single thread (no parallelism), and you can run synchronous code in parallel (multiple processes each blocking independently). Asynchronous programming is a technique to achieve **concurrency without multiple threads**.
+> **Synchronous ≠ Sequential** and **Asynchronous ≠ Parallel**. You can run async code on a single thread (no parallelism), and you can run synchronous code in parallel (multiple processes each blocking independently). Asynchronous programming is a technique to achieve **concurrency without multiple threads**.
 
 ### Threads: Single vs. Multiple
 
@@ -226,9 +352,9 @@ Think of a restaurant kitchen. There are three ways it can operate:
 
 **Concurrency (Single-threaded with I/O):** The chef is cooking soup and a steak. They start the soup on the stove, and while it simmers (a waiting period with no work needed), they start preparing the steak. They switch between the two tasks intelligently, making progress on both without one task blocking the other. Only one task is actively being worked on at any moment, but they overlap in time. This is concurrency.
 
-**Parallelism (Multi-threaded):** The restaurant hires a second chef. Now, one chef can focus entirely on the soup, and the other can focus entirely on the steak. The two tasks are running *simultaneously* on different resources. This is parallelism — the true opposite of sequential execution.
+**Parallelism (Multi-threaded/Multi-process):** The restaurant hires a second chef. Now, one chef can focus entirely on the soup, and the other can focus entirely on the steak. The two tasks are running *simultaneously* on different resources. This is parallelism — the true opposite of sequential execution.
 
-In Python, we can achieve both concurrency and parallelism, but it's crucial to know which one you need.
+**Distributed:** The restaurant opens a second branch across town. Now, two separate kitchens are cooking the same dishes at the same time, each with its own chef and resources. This is distributed computing — parallelism on a larger scale across multiple machines.
 
 ### Comparison: Sequential vs. Concurrency vs. Parallelism
 
