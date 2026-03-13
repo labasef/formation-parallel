@@ -170,33 +170,38 @@ Without multiple cores, you can only get concurrency, not parallelism. Without m
 
 These two terms describe **how a program handles waiting** — they are orthogonal to, but closely related to, concurrency and parallelism:
 
-- **Synchronous**: A call is synchronous when the caller **blocks and waits** for the operation to complete before moving on to the next instruction. The program cannot do anything else while it is waiting. Most everyday Python code is synchronous by default.
+#### Synchronous
+A call is synchronous when the caller **blocks and waits** for the operation to complete before moving on to the next instruction.
 
-  ```python
-  import time
+- The thread is **frozen** for the duration of the call — it cannot do anything else.
+- Execution is **predictable and linear**: line 1 finishes, then line 2 starts, and so on.
+- **No special syntax** required — plain Python function calls are synchronous by default.
+- Easy to read and debug, but **wastes time** whenever the program is waiting for I/O.
+- Blocking calls include: `time.sleep()`, `open()`, `requests.get()`, any database query without an async driver.
 
-  result = time.sleep(5)   # Synchronous: blocks the thread for 5 seconds
-  print("Done")            # Only runs after the sleep is fully over
-  ```
 
-- **Asynchronous**: A call is asynchronous when the caller **does not block** — it starts the operation and immediately moves on. The program is notified (or resumes) when the result is ready. This is what enables **concurrency on a single thread**: while one task is waiting for I/O, another task can make progress.
+#### Asynchronous
+A call is asynchronous when the caller **does not block** — it starts the operation and immediately moves on.
 
-  ```python
-  import asyncio
+- The caller **suspends itself** at an `await` point and hands control back to the scheduler.
+- The thread is **freed** to run other tasks while waiting — this is the key to single-threaded concurrency.
+- The suspended call **resumes automatically** when the result is ready (e.g. the network response arrives).
+- Requires **explicit syntax**: `async def` to define a coroutine, `await` to suspend it.
+- Non-blocking calls include: `asyncio.sleep()`, `aiohttp.get()`, any `async`-compatible database driver.
+- Does **not** make CPU-bound work faster — only helps when there is genuine waiting involved.
+- Can be achieved in **two different ways**:
+  - **Single-threaded async** (`asyncio`): one thread runs an event loop that switches between coroutines at `await` points. No OS thread overhead, very low context-switch cost. This is Python's native async model.
+  - **Multi-threaded async**: multiple threads each run blocking I/O, but are managed asynchronously from the caller's perspective (e.g. `concurrent.futures.ThreadPoolExecutor` with `asyncio.run_in_executor`). The caller does not block, but under the hood real threads are doing the waiting. Useful when integrating with libraries that have no native async support.
 
-  async def main():
-      await asyncio.sleep(5)   # Asynchronous: suspends this coroutine, but frees the thread
-      print("Done")            # Resumes when the sleep is over
-  ```
 
-**Key relationships:**
+#### Key relationships
 
 | | **Synchronous** | **Asynchronous** |
 |---|---|---|
 | **Waiting behaviour** | Caller blocks until done | Caller continues; resumes later |
-| **Thread usage** | Ties up the thread | Frees the thread for other work |
-| **Concurrency** | Requires multiple threads/processes | Possible on a single thread |
-| **Python mechanisms** | Regular function calls, `time.sleep` | `asyncio`, `await`, coroutines |
+| **Thread usage** | Ties up the thread | Single-threaded (`asyncio`) or multi-threaded (`ThreadPoolExecutor`) |
+| **Concurrency** | Requires multiple threads/processes | Possible on a single thread, or across threads |
+| **Python mechanisms** | Regular function calls, `time.sleep` | `asyncio`, `await`, coroutines, `run_in_executor` |
 | **Analogy** | Chef waits by the stove doing nothing | Chef starts the soup and goes to chop vegetables |
 
 > 💡 **Synchronous ≠ Sequential** and **Asynchronous ≠ Parallel**. You can run async code on a single thread (no parallelism), and you can run synchronous code in parallel (multiple processes each blocking independently). Asynchronous programming is a technique to achieve **concurrency without multiple threads**.
@@ -226,18 +231,6 @@ In the **sequential** model, tasks are executed one after another in a strict, l
 - **Synchronous by nature** — every call blocks until it returns.
 - Python code is sequential by default.
 
-```python
-import time
-
-def fetch_data(source):
-    time.sleep(2)          # Blocks: nothing else can run during this wait
-    return f"data from {source}"
-
-result1 = fetch_data("API A")   # Must finish before...
-result2 = fetch_data("API B")   # ...this starts
-# Total time: ~4 seconds
-```
-
 > 🍽️ *The chef cooks the soup completely, then starts the steak.*
 
 ---
@@ -250,21 +243,6 @@ In the **concurrent** model, multiple tasks are alive and making progress at the
 - Does **not** require multiple cores — a single core can run concurrent tasks.
 - Unlocked by **asynchronous** programming: a task voluntarily yields control while waiting, letting another task run.
 - Best for **I/O-bound work**: network requests, file reads, database queries.
-
-```python
-import asyncio
-
-async def fetch_data(source):
-    await asyncio.sleep(2)        # Suspends this coroutine, frees the thread
-    return f"data from {source}"
-
-async def main():
-    results = await asyncio.gather(
-        fetch_data("API A"),
-        fetch_data("API B"),
-    )
-    # Total time: ~2 seconds (both waits overlap)
-```
 
 > 🍽️ *The chef starts the soup, and while it simmers, prepares the steak — switching intelligently between the two.*
 
@@ -280,17 +258,6 @@ In the **parallel** model, multiple tasks run **truly simultaneously** on differ
 - Not limited by waiting — useful even when tasks are always busy.
 - Best for **CPU-bound work**: number crunching, image processing, machine learning training.
 
-```python
-from multiprocessing import Pool
-
-def heavy_computation(n):
-    return sum(i * i for i in range(n))
-
-with Pool(processes=4) as pool:           # 4 processes, each on its own core
-    results = pool.map(heavy_computation, [10_000_000] * 4)
-# All 4 run simultaneously — ~4× faster than sequential
-```
-
 > 🍽️ *The restaurant hires a second chef. Both cook simultaneously on different dishes.*
 
 ⚠️ **Python**: threads **cannot** achieve true parallelism due to the GIL. Use `multiprocessing` or `concurrent.futures.ProcessPoolExecutor` instead.
@@ -305,14 +272,6 @@ In the **distributed** model, tasks are spread across **multiple machines** conn
 - Requires a **scheduler/orchestrator** to coordinate work (e.g. Dask scheduler, Ray head node, Kubernetes).
 - Introduces the highest overhead: network latency, serialisation, fault tolerance.
 - Necessary when the data or computation **cannot fit on a single machine**.
-
-```python
-import dask.dataframe as dd
-
-# Dask transparently distributes the work across a cluster
-df = dd.read_parquet("s3://my-bucket/huge-dataset/")   # Too large for one machine
-result = df.groupby("category")["value"].mean().compute()
-```
 
 > 🍽️ *The restaurant opens a second branch across town. Two separate kitchens work simultaneously, each with their own chef and ingredients.*
 
