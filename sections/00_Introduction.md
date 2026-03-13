@@ -2,11 +2,23 @@
 
 Let's understand the fundamental concepts that define how we run code. These terms are often confused, but they have precise meanings:
 
+> 🗝️ **Key concepts in this section**: Sequential, Concurrency, Parallelism, Distributed, Synchronous, Asynchronous, Single-thread, Multi-thread, Single-core, Multi-core.
+
 ## Core Concepts
 
-### Building Blocks: Core, Process, Thread, Task
+### Building Blocks: Machine, Core, Process, Thread, Task
 
-Before understanding concurrency and parallelism, it's important to understand the four fundamental building blocks involved:
+Before understanding concurrency and parallelism, it's important to understand the five fundamental building blocks involved:
+
+#### Machine
+A **machine** (or **node**) is a physical or virtual computer — it is the top-level unit of hardware. Everything else (cores, processes, threads, tasks) lives inside a machine.
+
+- In a **local** context, your laptop or desktop is a single machine.
+- In a **distributed** context (e.g. a cloud cluster), multiple machines work together over a network.
+- Each machine has its own CPU, memory, disk, and operating system.
+- Machines do **not** share memory with each other — communication happens via the network.
+
+> 💡 Scaling *within* a machine = concurrency/parallelism. Scaling *across* machines = distributed computing.
 
 #### Core
 A **core** is a physical processing unit inside your CPU. It is the hardware that actually executes instructions.
@@ -49,7 +61,9 @@ A **task** is a unit of work to be executed. It is a more abstract concept than 
 
 ```mermaid
 graph TD
-    CPU["🖥️ CPU"]
+    M["🖥️ Machine\ne.g. your laptop or a cloud node"]
+
+    CPU["🔲 CPU"]
     C1["⚙️ Core 1"]
     C2["⚙️ Core 2"]
 
@@ -67,6 +81,9 @@ graph TD
     TK3["✅ Task 3\ne.g. asyncio coroutines"]
     TK4["✅ Task 4"]
 
+    M --> CPU
+    M --> OS
+
     CPU --> C1
     CPU --> C2
 
@@ -83,6 +100,7 @@ graph TD
     T1 --> TK3
     T2 --> TK4
 
+    style M fill:#fce4ec
     style CPU fill:#f0f0f0
     style C1 fill:#fff3e0
     style C2 fill:#fff3e0
@@ -123,6 +141,45 @@ Without multiple cores, you can only get concurrency, not parallelism. Without m
 
 - **Parallelism**: Multiple tasks run *truly simultaneously* on different CPU cores or processors. This requires multiple threads or processes. This is the opposite of sequential execution.
 
+- **Distributed**: Tasks are spread across **multiple machines** (nodes) connected over a network. Each machine runs its own process(es) and contributes its CPU, memory, and storage. Distributed computing is an extension of parallelism — but where parallelism is limited to the cores in one machine, distributed computing scales horizontally across an entire cluster.
+
+  > ⚠️ Python libraries like **Dask**, **Ray**, and **Celery** can operate in distributed mode. Communication overhead (serialisation, network latency) is the main cost.
+
+### Synchronous vs. Asynchronous
+
+These two terms describe **how a program handles waiting** — they are orthogonal to, but closely related to, concurrency and parallelism:
+
+- **Synchronous**: A call is synchronous when the caller **blocks and waits** for the operation to complete before moving on to the next instruction. The program cannot do anything else while it is waiting. Most everyday Python code is synchronous by default.
+
+  ```python
+  import time
+
+  result = time.sleep(5)   # Synchronous: blocks the thread for 5 seconds
+  print("Done")            # Only runs after the sleep is fully over
+  ```
+
+- **Asynchronous**: A call is asynchronous when the caller **does not block** — it starts the operation and immediately moves on. The program is notified (or resumes) when the result is ready. This is what enables **concurrency on a single thread**: while one task is waiting for I/O, another task can make progress.
+
+  ```python
+  import asyncio
+
+  async def main():
+      await asyncio.sleep(5)   # Asynchronous: suspends this coroutine, but frees the thread
+      print("Done")            # Resumes when the sleep is over
+  ```
+
+**Key relationships:**
+
+| | **Synchronous** | **Asynchronous** |
+|---|---|---|
+| **Waiting behaviour** | Caller blocks until done | Caller continues; resumes later |
+| **Thread usage** | Ties up the thread | Frees the thread for other work |
+| **Concurrency** | Requires multiple threads/processes | Possible on a single thread |
+| **Python mechanisms** | Regular function calls, `time.sleep` | `asyncio`, `await`, coroutines |
+| **Analogy** | Chef waits by the stove doing nothing | Chef starts the soup and goes to chop vegetables |
+
+> 💡 **Synchronous ≠ Sequential** and **Asynchronous ≠ Parallel**. You can run async code on a single thread (no parallelism), and you can run synchronous code in parallel (multiple processes each blocking independently). Asynchronous programming is a technique to achieve **concurrency without multiple threads**.
+
 ### Threads: Single vs. Multiple
 
 - **Single-threaded**: Code runs on one thread. The scheduler can still achieve concurrency through context switching (for I/O waits), but there's no true parallelism.
@@ -131,7 +188,7 @@ Without multiple cores, you can only get concurrency, not parallelism. Without m
   
   ⚠️ **Python Disclaimer**: Due to Python's Global Interpreter Lock (GIL), multiple threads in Python **cannot achieve true parallelism for CPU-bound tasks**, even though they run on multiple threads. The GIL ensures only one thread can execute Python bytecode at a time. For true parallelism in Python, you need **multiprocessing** (separate processes) instead. Threading in Python is still valuable for I/O-bound tasks, where the GIL is released during I/O waits.
 
-### Single-Process vs. Multi-Process
+### Processes: Single vs. Multiple
 
 A **process** is an instance of a running program. It has its own memory space, its own resources, and its own Python interpreter (and therefore its own GIL).
 
@@ -162,23 +219,33 @@ In Python, we can achieve both concurrency and parallelism, but it's crucial to 
 
 ### Comparison: Sequential vs. Concurrency vs. Parallelism
 
-| **Aspect** | **Sequential** | **Concurrency** | **Parallelism** |
-|---|---|---|---|
-| **How Many Tasks Run at Once?** | 1 | Interleaved (one at a time) | Multiple (simultaneous) |
-| **Threads/Processes** | 1 thread | 1 or more threads | Multiple threads/processes |
-| **Hardware Required** | 1 core (sufficient) | 1 core (or multi-core) | **Multi-core (required)** |
-| **True Simultaneous Execution?** | No | No | **Yes** |
-| **Overhead** | Minimal | Low | High |
-| **Best For** | Simple scripts | I/O-bound tasks | CPU-bound tasks |
-| **Restaurant Example** | Chef cooks one dish completely, then starts the next | Chef switches between soup and steak while soup simmers | Two chefs each cook independently |
+| **Aspect** | **Sequential** | **Concurrency** | **Parallelism** | **Distributed** |
+|---|---|---|---|---|
+| **How Many Tasks Run at Once?** | 1 | Interleaved (one at a time) | Multiple (simultaneous) | Multiple (across machines) |
+| **Threads/Processes** | 1 thread | 1 or more threads | Multiple threads/processes | Multiple processes, multiple machines |
+| **Hardware Required** | 1 core (sufficient) | 1 core (or multi-core) | **Multi-core (required)** | **Multiple machines (required)** |
+| **True Simultaneous Execution?** | No | No | **Yes** | **Yes** |
+| **Overhead** | Minimal | Low | High | **Very High** (network, serialisation) |
+| **Best For** | Simple scripts | I/O-bound tasks | CPU-bound tasks | **Massive scale / big data** |
+| **Restaurant Example** | Chef cooks one dish completely, then starts the next | Chef switches between soup and steak while soup simmers | Two chefs each cook independently | Multiple restaurant branches cooking simultaneously |
 
-The key distinction: **Sequential is the opposite of parallelism.** Concurrency lies in the middle — multiple tasks making progress together, but not necessarily in true parallel.
+The key distinction: **Sequential is the opposite of parallelism.** Concurrency lies in the middle — multiple tasks making progress together, but not necessarily in true parallel. **Distributed** takes parallelism further, scaling beyond a single machine.
 
 ### When to Use What?
 
-- **I/O-Bound Tasks**: These are tasks that spend most of their time **waiting** for something external, like a network request to complete, a file to be read from a disk, or a database query to return. The chef waiting for the soup to simmer is an I/O-bound task. **Concurrency** is perfect for these.
+- **I/O-Bound Tasks**: These are tasks that spend most of their time **waiting** for something external, like a network request to complete, a file to be read from a disk, or a database query to return. The chef waiting for the soup to simmer is an I/O-bound task. **Concurrency** is perfect for these. Use **asynchronous** programming (`asyncio`) when you want concurrency on a single thread, or multi-threading when you prefer simpler code.
 
-- **CPU-Bound Tasks**: These are tasks that spend their time doing **intense calculations**. They require the full attention of the CPU. A chef performing a very complex, non-stop chopping technique is a CPU-bound task. **Parallelism** is what you need here to improve speed.
+- **CPU-Bound Tasks**: These are tasks that spend their time doing **intense calculations**. They require the full attention of the CPU. A chef performing a very complex, non-stop chopping technique is a CPU-bound task. **Parallelism** is what you need here to improve speed. Async code does **not** help here — the CPU is always busy, never waiting, so there is nothing to overlap.
+
+**Quick decision guide:**
+
+| **Situation** | **Best approach** |
+|---|---|
+| Waiting on network / files / DB | Async (`asyncio`) or Threading |
+| Many independent calculations | Multiprocessing |
+| Simple script, no waiting | Sequential (synchronous) |
+| Mix of I/O and CPU | Multiprocessing + async workers |
+| Data too large for one machine | Distributed (Dask, Ray, Celery) |
 
 Understanding this distinction is the key to choosing the right tool for the job.
 
