@@ -8,7 +8,16 @@ Let's understand the fundamental concepts that define how we run code. These ter
 
 ### Building Blocks: Machine, Core, Process, Thread, Task
 
-Before understanding concurrency and parallelism, it's important to understand the five fundamental building blocks involved:
+Before understanding concurrency and parallelism, it's important to understand the five fundamental building blocks involved. They split cleanly into two layers:
+
+| Layer | Building Blocks | Who manages it? |
+|---|---|---|
+| **Hardware** | Machine, Core | Physical silicon — the CPU manufacturer & your computer |
+| **Software** | Process, Thread, Task | The Operating System and your program |
+
+---
+
+#### Hardware
 
 #### Machine
 A **machine** (or **node**) is a physical or virtual computer — it is the top-level unit of hardware. Everything else (cores, processes, threads, tasks) lives inside a machine.
@@ -31,6 +40,10 @@ A **core** is a physical processing unit inside your CPU. It is the hardware tha
   import os
   print(os.cpu_count())  # Returns the number of logical CPU cores
   ```
+
+---
+
+#### Software
 
 #### Process
 A **process** is an instance of a running program. When you run a Python script, the OS creates a process for it.
@@ -133,7 +146,7 @@ The hardware itself also plays a crucial role in concurrency and parallelism:
 
 Without multiple cores, you can only get concurrency, not parallelism. Without multiple threads/processes, you can't take advantage of multiple cores.
 
-### Sequential vs. Concurrency vs. Parallelism
+### Sequential vs. Concurrency vs. Parallelism vs. Distributed
 
 - **Sequential**: Single tasks are run one after another, strictly in order. Each task must complete before the next one starts. Only one task is executing at any moment in time.
   
@@ -249,5 +262,39 @@ The key distinction: **Sequential is the opposite of parallelism.** Concurrency 
 
 Understanding this distinction is the key to choosing the right tool for the job.
 
----
+### Overhead
+
+**Overhead** is the extra cost — in time, memory, or CPU — that a system pays to *manage* work, rather than to *do* the work itself. Every concurrency or parallelism mechanism introduces some overhead. The more powerful the mechanism, the higher the overhead.
+
+There are three main sources of overhead in parallel/concurrent Python code:
+
+#### 1. Creation Overhead
+The cost to spin up a new execution unit before any real work begins.
+
+| Mechanism | Creation cost | Why |
+|---|---|---|
+| Task (coroutine) | ~microseconds | Just a Python object, no OS involvement |
+| Thread | ~milliseconds | OS must allocate a stack and register the thread |
+| Process | ~tens of ms | OS must fork memory, copy interpreter state, initialise GIL |
+
+#### 2. Context-Switch Overhead
+The cost of **pausing one task and resuming another**. The OS or event loop must save the current state and restore the next one.
+
+- **Asyncio (tasks)**: switches are *cooperative* and happen at `await` points — very cheap, fully controlled by Python.
+- **Threads**: switches are *preemptive* and triggered by the OS — slightly more expensive, unpredictable timing.
+- **Processes**: similar to threads but involve more state — most expensive per switch.
+
+#### 3. Communication Overhead
+The cost of **passing data** between execution units.
+
+- **Threads** share memory — reading/writing a shared variable is essentially free (but requires locking to be safe).
+- **Processes** have isolated memory — data must be serialised (pickled), sent through a queue or pipe, and deserialised on the other side.
+- **Distributed (machines)** — data travels over the network, making this the most expensive by far.
+
+**Rule of thumb:** overhead only matters relative to the work being done. If each task takes 10 ms and creation costs 50 ms, you're spending more time managing than working — concurrency actually makes things *slower*. This is why:
+- asyncio and threads shine for **many small I/O waits**
+- multiprocessing only pays off for **CPU-bound tasks that are heavy enough** to justify the fork cost
+- distributed computing is reserved for work that **cannot fit on a single machine**
+
+
 [**Next: The Global Interpreter Lock (GIL)**](./01_The_GIL.md) | [**Back to Main Menu**](../README.md)
