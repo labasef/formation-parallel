@@ -166,6 +166,43 @@ Without multiple cores, you can only get concurrency, not parallelism. Without m
 
 ---
 
+### Synchronous vs. Asynchronous
+
+These two terms describe **how a program handles waiting** — they are orthogonal to, but closely related to, concurrency and parallelism:
+
+- **Synchronous**: A call is synchronous when the caller **blocks and waits** for the operation to complete before moving on to the next instruction. The program cannot do anything else while it is waiting. Most everyday Python code is synchronous by default.
+
+  ```python
+  import time
+
+  result = time.sleep(5)   # Synchronous: blocks the thread for 5 seconds
+  print("Done")            # Only runs after the sleep is fully over
+  ```
+
+- **Asynchronous**: A call is asynchronous when the caller **does not block** — it starts the operation and immediately moves on. The program is notified (or resumes) when the result is ready. This is what enables **concurrency on a single thread**: while one task is waiting for I/O, another task can make progress.
+
+  ```python
+  import asyncio
+
+  async def main():
+      await asyncio.sleep(5)   # Asynchronous: suspends this coroutine, but frees the thread
+      print("Done")            # Resumes when the sleep is over
+  ```
+
+**Key relationships:**
+
+| | **Synchronous** | **Asynchronous** |
+|---|---|---|
+| **Waiting behaviour** | Caller blocks until done | Caller continues; resumes later |
+| **Thread usage** | Ties up the thread | Frees the thread for other work |
+| **Concurrency** | Requires multiple threads/processes | Possible on a single thread |
+| **Python mechanisms** | Regular function calls, `time.sleep` | `asyncio`, `await`, coroutines |
+| **Analogy** | Chef waits by the stove doing nothing | Chef starts the soup and goes to chop vegetables |
+
+> 💡 **Synchronous ≠ Sequential** and **Asynchronous ≠ Parallel**. You can run async code on a single thread (no parallelism), and you can run synchronous code in parallel (multiple processes each blocking independently). Asynchronous programming is a technique to achieve **concurrency without multiple threads**.
+
+---
+
 ### Computation models
 ### Sequential vs. Concurrency vs. Parallelism vs. Distributed
 
@@ -284,40 +321,6 @@ result = df.groupby("category")["value"].mean().compute()
 ---
 
 
-### Synchronous vs. Asynchronous
-
-These two terms describe **how a program handles waiting** — they are orthogonal to, but closely related to, concurrency and parallelism:
-
-- **Synchronous**: A call is synchronous when the caller **blocks and waits** for the operation to complete before moving on to the next instruction. The program cannot do anything else while it is waiting. Most everyday Python code is synchronous by default.
-
-  ```python
-  import time
-
-  result = time.sleep(5)   # Synchronous: blocks the thread for 5 seconds
-  print("Done")            # Only runs after the sleep is fully over
-  ```
-
-- **Asynchronous**: A call is asynchronous when the caller **does not block** — it starts the operation and immediately moves on. The program is notified (or resumes) when the result is ready. This is what enables **concurrency on a single thread**: while one task is waiting for I/O, another task can make progress.
-
-  ```python
-  import asyncio
-
-  async def main():
-      await asyncio.sleep(5)   # Asynchronous: suspends this coroutine, but frees the thread
-      print("Done")            # Resumes when the sleep is over
-  ```
-
-**Key relationships:**
-
-| | **Synchronous** | **Asynchronous** |
-|---|---|---|
-| **Waiting behaviour** | Caller blocks until done | Caller continues; resumes later |
-| **Thread usage** | Ties up the thread | Frees the thread for other work |
-| **Concurrency** | Requires multiple threads/processes | Possible on a single thread |
-| **Python mechanisms** | Regular function calls, `time.sleep` | `asyncio`, `await`, coroutines |
-| **Analogy** | Chef waits by the stove doing nothing | Chef starts the soup and goes to chop vegetables |
-
-> **Synchronous ≠ Sequential** and **Asynchronous ≠ Parallel**. You can run async code on a single thread (no parallelism), and you can run synchronous code in parallel (multiple processes each blocking independently). Asynchronous programming is a technique to achieve **concurrency without multiple threads**.
 
 ### Threads: Single vs. Multiple
 
@@ -346,17 +349,17 @@ A **process** is an instance of a running program. It has its own memory space, 
 
 ## The Restaurant Analogy
 
-Think of a restaurant kitchen. There are three ways it can operate:
+Think of a restaurant kitchen. There are four ways it can operate:
 
-**Sequential (Single-threaded, No Concurrency):** The chef cooks one dish at a time, from start to finish, never switching tasks. First the soup, then the steak, then the dessert. Each dish is completed before work on the next one begins. This is slow and inefficient.
+1. **Sequential (Single-threaded, No Concurrency):** The chef cooks one dish at a time, from start to finish, never switching tasks. First the soup, then the steak, then the dessert. Each dish is completed before work on the next one begins. This is slow and inefficient.
 
-**Concurrency (Single-threaded with I/O):** The chef is cooking soup and a steak. They start the soup on the stove, and while it simmers (a waiting period with no work needed), they start preparing the steak. They switch between the two tasks intelligently, making progress on both without one task blocking the other. Only one task is actively being worked on at any moment, but they overlap in time. This is concurrency.
+2. **Concurrency (Single-threaded with I/O):** The chef is cooking soup and a steak. They start the soup on the stove, and while it simmers (a waiting period with no work needed), they start preparing the steak. They switch between the two tasks intelligently, making progress on both without one task blocking the other. Only one task is actively being worked on at any moment, but they overlap in time. This is concurrency.
 
-**Parallelism (Multi-threaded/Multi-process):** The restaurant hires a second chef. Now, one chef can focus entirely on the soup, and the other can focus entirely on the steak. The two tasks are running *simultaneously* on different resources. This is parallelism — the true opposite of sequential execution.
+3. **Parallelism (Multi-threaded/Multi-process):** The restaurant hires a second chef. Now, one chef can focus entirely on the soup, and the other can focus entirely on the steak. The two tasks are running *simultaneously* on different resources. This is parallelism — the true opposite of sequential execution.
 
-**Distributed:** The restaurant opens a second branch across town. Now, two separate kitchens are cooking the same dishes at the same time, each with its own chef and resources. This is distributed computing — parallelism on a larger scale across multiple machines.
+4. **Distributed:** The restaurant opens a second branch across town. Now, two separate kitchens are cooking the same dishes at the same time, each with its own chef and resources. This is distributed computing — parallelism on a larger scale across multiple machines.
 
-### Comparison: Sequential vs. Concurrency vs. Parallelism
+### Comparison: Sequential vs. Concurrency vs. Parallelism vs. Distributed
 
 | **Aspect** | **Sequential** | **Concurrency** | **Parallelism** | **Distributed** |
 |---|---|---|---|---|
