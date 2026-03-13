@@ -285,13 +285,11 @@ In the **distributed** model, tasks are spread across **multiple machines** conn
 
 - **Single-threaded**: Code runs on one thread. The scheduler can still achieve concurrency through context switching (for I/O waits), but there's no true parallelism.
 
-- **Multi-threaded**: Code runs on multiple threads, potentially on different CPU cores. This enables true parallelism (for CPU-bound work) or better concurrency (for I/O-bound work).
+- **Multi-threaded**: Code runs on multiple threads, potentially on different CPU cores. This may enables true parallelism (for CPU-bound work) or better concurrency (for I/O-bound work).
   
   ⚠️ **Python Disclaimer**: Due to Python's Global Interpreter Lock (GIL), multiple threads in Python **cannot achieve true parallelism for CPU-bound tasks**, even though they run on multiple threads. The GIL ensures only one thread can execute Python bytecode at a time. For true parallelism in Python, you need **multiprocessing** (separate processes) instead. Threading in Python is still valuable for I/O-bound tasks, where the GIL is released during I/O waits.
 
 ### Processes: Single vs. Multiple
-
-A **process** is an instance of a running program. It has its own memory space, its own resources, and its own Python interpreter (and therefore its own GIL).
 
 - **Single-Process**: All code runs within one process, sharing the same memory space. Threads within a single process share memory, which makes communication easy but introduces risks like race conditions. In Python, a single process is limited by the GIL — no matter how many threads you create, only one can execute Python bytecode at a time.
 
@@ -368,7 +366,7 @@ The cost to spin up a new execution unit before any real work begins.
 #### 2. Context-Switch Overhead
 The cost of **pausing one task and resuming another**. The OS or event loop must save the current state and restore the next one.
 
-- **Asyncio (tasks)**: switches are *cooperative* and happen at `await` points — very cheap, fully controlled by Python.
+- **Task (coroutine)**: switches are *cooperative* and happen at `await` points — very cheap, fully controlled by Python.
 - **Threads**: switches are *preemptive* and triggered by the OS — slightly more expensive, unpredictable timing.
 - **Processes**: similar to threads but involve more state — most expensive per switch.
 
