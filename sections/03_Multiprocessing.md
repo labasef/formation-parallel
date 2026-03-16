@@ -47,8 +47,9 @@ print("Main process: worker has finished.")
 - **No Race Conditions (by default):** Processes don't share memory, so you are safe from race conditions on Python objects.
 
 ### Disadvantages of Multiprocessing
-- **Higher Resource Usage:** Processes are more heavyweight than threads and consume more memory.
-- **Slower Communication:** Sharing data between processes is more complex and slower than sharing between threads. It requires explicit mechanisms like `Queues` or `Pipes`.
+- **Higher Overhead:** Spawning a new process is significantly more expensive than creating a thread. Each process requires its own Python interpreter, memory space, and OS-level resources. For short-lived or numerous tasks, this startup cost can easily outweigh the performance gains — always benchmark before assuming multiprocessing will be faster.
+- **Higher Resource Usage:** Processes are more heavyweight than threads and consume more memory. Running many processes simultaneously can put significant pressure on RAM.
+- **Slower Communication:** Sharing data between processes is more complex and slower than sharing between threads. It requires explicit mechanisms like `Queues` or `Pipes`, and objects must be serialised (pickled) before being sent, adding further cost.
 
 ### Best Usage
 Use `multiprocessing` when your application needs to perform computationally intensive tasks that can be broken down into independent chunks:

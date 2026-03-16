@@ -12,7 +12,7 @@ We will explore the tools available in the standard library and understand when 
 4.  [**Multiprocessing**](./sections/03_Multiprocessing.md): Bypassing the GIL for true CPU-bound parallelism.
 5.  [**Concurrent Futures**](./sections/04_Concurrent_Futures.md): Using high-level Executors for managing threads and processes.
 6.  [**Async I/O**](./sections/05_Asyncio.md): The modern approach to high-volume concurrent I/O.
-7.  [**High-Level Libraries**](./sections/06_High_Level_Libraries.md): Dask, Ray, and Joblib for distributed computing.
+7.  [**Third-Party Libraries**](./sections/06_High_Level_Libraries.md): Dask, Ray, and Joblib for distributed computing.
 8.  [**Conclusion**](./sections/07_Conclusion.md): Best practices, decision guide, and a comprehensive comparison table.
 
 ## Code Examples

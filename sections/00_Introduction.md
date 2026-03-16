@@ -2,7 +2,7 @@
 
 Let's understand the fundamental concepts that define how we run code. These terms are often confused, but they have precise meanings:
 
-> **Key concepts in this section**: Sequential, Concurrency, Parallelism, Distributed, Synchronous, Asynchronous, Single-thread, Multi-thread, Single-core, Multi-core, **Cluster**.
+> **Key concepts in this section**: Sequential, Concurrency, Parallelism, Distributed, Synchronous, Asynchronous, I/O-Bound, CPU-Bound, Single-thread, Multi-thread, Single-core, Multi-core, Cluster.
 
 ## Core Concepts
 
@@ -279,7 +279,68 @@ In the **distributed** model, tasks are spread across **multiple machines** conn
 
 ---
 
+### Tasks: I/O-Bound vs. CPU-Bound
 
+Understanding what kind of work your task does is fundamental to choosing the right concurrency tool. All tasks fall into one of two categories:
+
+#### I/O-Bound Tasks
+
+A task is **I/O-bound** when it spends most of its time **waiting** for something external to the CPU:
+
+- Waiting for a network response (`requests.get()`, API calls)
+- Waiting for a file to be read from or written to disk
+- Waiting for a database query to return
+- Waiting for user input
+
+The CPU is mostly **idle** during these waits — it has nothing to compute, it is just sitting there. This is where **concurrency** shines: while one task is waiting, the scheduler can run another task and make progress elsewhere.
+
+> 💡 **The chef analogy**: The soup is simmering (I/O wait). The chef doesn't stand and stare — they go prepare the salad. The CPU is the chef; the simmering is the I/O.
+
+**Best tools in Python**: `asyncio`, `threading`, `concurrent.futures.ThreadPoolExecutor`
+
+---
+
+#### CPU-Bound Tasks
+
+A task is **CPU-bound** when it spends most of its time **doing computation** — the CPU is always busy and never waiting:
+
+- Mathematical calculations (matrix multiplication, simulations)
+- Image or video processing
+- Training a machine learning model
+- Compressing or encrypting data
+- Parsing large datasets
+
+The CPU is **fully occupied** — there is no idle time to fill with other work. Concurrency provides no benefit here; you need **true parallelism** to split the work across multiple cores.
+
+> 💡 **The chef analogy**: The chef is non-stop chopping 10 kg of onions. No waiting, no breaks. The only way to finish faster is to hire a second chef.
+
+**Best tools in Python**: `multiprocessing`, `concurrent.futures.ProcessPoolExecutor`, `Dask`, `Ray`
+
+> ⚠️ **Note on NumPy and similar libraries**: Some libraries like NumPy, SciPy, and Pandas are implemented in C and release the GIL during heavy computations. This means they can achieve a degree of parallelism even within threads — but for general Python CPU-bound code, multiprocessing remains the standard approach.
+
+---
+
+#### Quick Reference
+
+| | **I/O-Bound** | **CPU-Bound** |
+|---|---|---|
+| **CPU state** | Idle (waiting) | Fully occupied |
+| **Bottleneck** | External system (network, disk) | The CPU itself |
+| **Solution** | Concurrency (overlap the waits) | Parallelism (more cores) |
+| **Python tools** | `asyncio`, `threading` | `multiprocessing`, `ProcessPoolExecutor` |
+| **Example** | Fetching 100 URLs | Compressing 1000 images |
+| **Does async help?** | ✅ Yes | ❌ No |
+| **Does multiprocessing help?** | ⚠️ Overkill (high overhead) | ✅ Yes |
+
+---
+
+### Processes: Single vs. Multiple
+
+- **Single-Process**: All code runs within one process, sharing the same memory space. Threads within a single process share memory, which makes communication easy but introduces risks like race conditions. In Python, a single process is limited by the GIL — no matter how many threads you create, only one can execute Python bytecode at a time.
+
+- **Multi-Process**: Multiple independent processes run simultaneously, each with its own memory space and its own GIL. Since they don't share a GIL, they can achieve **true parallelism** on multi-core systems. However, since they don't share memory, communicating between processes requires explicit inter-process communication (IPC) mechanisms like queues or pipes.
+
+  ⚠️ **Python Note**: This is the standard way to achieve true parallelism in Python. The `multiprocessing` module creates separate processes, each with its own interpreter, bypassing the GIL entirely.
 
 ### Threads: Single vs. Multiple
 
@@ -289,13 +350,6 @@ In the **distributed** model, tasks are spread across **multiple machines** conn
   
   ⚠️ **Python Disclaimer**: Due to Python's Global Interpreter Lock (GIL), multiple threads in Python **cannot achieve true parallelism for CPU-bound tasks**, even though they run on multiple threads. The GIL ensures only one thread can execute Python bytecode at a time. For true parallelism in Python, you need **multiprocessing** (separate processes) instead. Threading in Python is still valuable for I/O-bound tasks, where the GIL is released during I/O waits.
 
-### Processes: Single vs. Multiple
-
-- **Single-Process**: All code runs within one process, sharing the same memory space. Threads within a single process share memory, which makes communication easy but introduces risks like race conditions. In Python, a single process is limited by the GIL — no matter how many threads you create, only one can execute Python bytecode at a time.
-
-- **Multi-Process**: Multiple independent processes run simultaneously, each with its own memory space and its own GIL. Since they don't share a GIL, they can achieve **true parallelism** on multi-core systems. However, since they don't share memory, communicating between processes requires explicit inter-process communication (IPC) mechanisms like queues or pipes.
-
-  ⚠️ **Python Note**: This is the standard way to achieve true parallelism in Python. The `multiprocessing` module creates separate processes, each with its own interpreter, bypassing the GIL entirely.
 
 **Summary of what you can combine:**
 

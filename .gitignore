@@ -1,0 +1,92 @@
+# cache
+.cache
+
+# secrets
+.secrets
+
+# python cache files
+*.pyc
+
+# jupyter notebook checkpoint files
+*.ipynb_checkpoints
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# pyenv virtualenv
+.python-version
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+.envrc_local
+.direnv/
+
+# mypy
+.mypy_cache/
+
+# ruff
+.ruff_cache/
+
+# pytest
+.pytest_cache/
+
+# Editors files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Temporaries
+tmp/
+.tmp/
+*.tmp
+
+# isort
+.isort.cfg
+
+# logs
+logs/logs*.txt
+*.log
+
+# zip and archives
+*.tar
+*.targz
+*.zip
+
+# nohup
+nohup.out
+
+# Mac OS
+.DS_Store
+
+# all files ending by poetry.toml
+**/poetry.toml
+
+

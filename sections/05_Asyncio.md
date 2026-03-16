@@ -133,4 +133,4 @@ Use `asyncio` when you have a very high number of I/O-bound tasks, especially in
 - Chat applications and streaming services.
 
 ---
-[**Previous: Concurrent Futures**](./04_Concurrent_Futures.md) | [**Next: High Level Libraries**](./06_High_Level_Libraries.md) | [**Back to Main Menu**](../README.md)
+[**Previous: Concurrent Futures**](./04_Concurrent_Futures.md) | [**Next: Third-Party Libraries**](./06_Third_Party_Libraries.md) | [**Back to Main Menu**](../README.md)

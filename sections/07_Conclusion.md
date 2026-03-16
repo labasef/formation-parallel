@@ -140,13 +140,13 @@ graph TD
 ---
 
 ## Resources
-- [Python's GIL documentation](https://docs.python.org/3/glossary.html#term-global-interpreter-lock)
-- [Python's `multiprocessing` documentation](https://docs.python.org/3/library/multiprocessing.html)
-- [Python's `threading` documentation](https://docs.python.org/3/library/threading.html)
-- [Python's `concurrent.futures` documentation](https://docs.python.org/3/library/concurrent.futures.html)
+- [GIL documentation](https://docs.python.org/3/glossary.html#term-global-interpreter-lock)
+- [`multiprocessing` documentation](https://docs.python.org/3/library/multiprocessing.html)
+- [`threading` documentation](https://docs.python.org/3/library/threading.html)
+- [`concurrent.futures` documentation](https://docs.python.org/3/library/concurrent.futures.html)
 - [Asyncio documentation](https://docs.python.org/3/library/asyncio.html)
 - [Dask documentation](https://docs.dask.org/en/stable/)
 - [PEP 703 – Making the Global Interpreter Lock Optional in CPython](https://peps.python.org/pep-0703/)
 
-[**Previous: High Level Libraries**](./06_High_Level_Libraries.md) | [**Back to Main Menu**](../README.md)
+[**Previous: Third-Party Libraries**](./06_Third_Party_Libraries.md) | [**Back to Main Menu**](../README.md)
 
